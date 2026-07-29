@@ -9,6 +9,6 @@ import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
  * @returns GoogleGenerativeAIEmbeddings instance
  */
 export const embeddings = new GoogleGenerativeAIEmbeddings({
-    apiKey: process.env.GOOGLE_GENAI_API_KEY!,
-    modelName: "text-embedding-004", // Latest Gemini embedding model
+    apiKey: process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY,
+    modelName: "gemini-embedding-001",
 });

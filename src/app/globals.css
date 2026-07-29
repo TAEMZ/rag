@@ -1,27 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #09090b;
-  --card: #ffffff;
-  --card-foreground: #09090b;
-  --popover: #ffffff;
-  --popover-foreground: #09090b;
-  --primary: #10a37f;
-  --primary-foreground: #ffffff;
-  --secondary: #f7f7f8;
-  --secondary-foreground: #09090b;
-  --muted: #f7f7f8;
-  --muted-foreground: #6e6e80;
-  --accent: #f7f7f8;
-  --accent-foreground: #09090b;
-  --border: #d9d9e3;
-  --input: #d9d9e3;
-  --ring: #10a37f;
-  --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.05);
-  --shadow-premium: 0 4px 12px rgba(0, 0, 0, 0.1);
+  /* Light mode — warm grey canvas, not blinding white */
+  --background: #f3f3f5;
+  --foreground: #1a1a24;
+  --card: #fafafc;
+  --card-foreground: #1a1a24;
+  --popover: #fafafc;
+  --popover-foreground: #1a1a24;
+  --primary: #1a1a24;
+  --primary-foreground: #fafafc;
+  --secondary: #eaeaee;
+  --secondary-foreground: #1a1a24;
+  --muted: #eaeaee;
+  --muted-foreground: #71717d;
+  --accent: #eaeaee;
+  --accent-foreground: #1a1a24;
+  --border: #dcdce2;
+  --input: #dcdce2;
+  --ring: #e8943a;
   --radius-standard: 12px;
-  --radius-pill: 9999px;
 }
 
 @theme inline {
@@ -32,53 +30,69 @@
 }
 
 .dark {
-  --background: #212121;
-  --foreground: #ececf1;
-  --card: #212121;
-  --card-foreground: #ececf1;
-  --popover: #212121;
-  --popover-foreground: #ececf1;
-  --primary: #10a37f;
-  --primary-foreground: #ffffff;
-  --secondary: #2f2f2f;
-  --secondary-foreground: #ececf1;
-  --muted: #2f2f2f;
-  --muted-foreground: #acacbe;
-  --accent: #2f2f2f;
-  --accent-foreground: #ececf1;
-  --border: #424242;
-  --input: #424242;
-  --ring: #10a37f;
-  --shadow-soft: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-premium: 0 8px 24px rgba(0, 0, 0, 0.5);
+  /* Dark mode — warm medium grey, NOT black. Think Notion / Linear dark. */
+  --background: #1e1e24;
+  --foreground: #e8e8ef;
+  --card: #26262f;
+  --card-foreground: #e8e8ef;
+  --popover: #26262f;
+  --popover-foreground: #e8e8ef;
+  --primary: #e8e8ef;
+  --primary-foreground: #1e1e24;
+  --secondary: #2e2e38;
+  --secondary-foreground: #e8e8ef;
+  --muted: #2e2e38;
+  --muted-foreground: #9595a8;
+  --accent: #2e2e38;
+  --accent-foreground: #e8e8ef;
+  --border: #35353f;
+  --input: #35353f;
+  --ring: #e8943a;
   --radius-standard: 12px;
-  --radius-pill: 9999px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
+  letter-spacing: -0.01em;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+/* AI icon — subtle indicator dot */
+.ai-icon-bg {
+  background: var(--muted);
+  border: 1px solid var(--border);
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+
+/* Amber accent badge */
+.accent-badge {
+  background: rgba(232, 148, 58, 0.1);
+  color: #c07820;
+  border: 1px solid rgba(232, 148, 58, 0.2);
+}
+.dark .accent-badge {
+  background: rgba(232, 148, 58, 0.1);
+  color: #f5b76c;
+  border: 1px solid rgba(232, 148, 58, 0.2);
 }
 
+/* Send button */
+.send-btn-active {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+/* Scrollbar — barely visible, elegant */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: #27272a;
-  /* zinc-800 */
+  background: var(--border);
   border-radius: 10px;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
-  /* zinc-700 */
+  background: var(--muted-foreground);
+  opacity: 0.4;
 }

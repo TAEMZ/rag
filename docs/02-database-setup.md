@@ -11,17 +11,16 @@ We need a table to store our knowledge base documents.
 create extension if not exists vector;
 
 -- Create a table to store your documents
-create table documents (
+create table if not exists documents (
   id bigserial primary key,
   content text, -- corresponds to Document.pageContent
   metadata jsonb, -- corresponds to Document.metadata
-  embedding vector(768) -- 768 is the dimension for Gemini embeddings
+  embedding vector(3072) -- 3072 is the dimension for Gemini gemini-embedding-001 embeddings
 );
 
 -- Create a function for similarity search
--- Create a function for similarity search
 create or replace function match_documents (
-  query_embedding vector(768),
+  query_embedding vector(3072),
   match_threshold float default 0.0,
   match_count int default 10,
   filter jsonb default '{}'
@@ -42,7 +41,7 @@ begin
     1 - (documents.embedding <=> query_embedding) as similarity
   from documents
   where 1 - (documents.embedding <=> query_embedding) > match_threshold
-  and metadata @> filter
+  and documents.metadata @> filter
   order by documents.embedding <=> query_embedding
   limit match_count;
 end;

@@ -1,9 +1,13 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PlusCircle, MessageSquare, Menu, X, Search, Settings } from "lucide-react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { Plus, MessageSquare, Menu, X, Search, Bot, Trash2 } from "lucide-react";
 import { Navigation } from "./Navigation";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
+import { toast } from "sonner";
 
 interface Chat {
     id: string;
@@ -14,138 +18,189 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     const [chats, setChats] = useState<Chat[]>([]);
     const [searchQuery, setSearchQuery] = useState("");
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const currentChatId = searchParams.get("id");
 
     useEffect(() => {
-        const fetchChats = async () => {
+        let isMounted = true;
+        const loadChats = async () => {
             try {
                 const res = await fetch("/api/chats");
                 const data = await res.json();
-                if (data.chats) setChats(data.chats);
-            } catch {
-                console.log("Failed to load chats");
-            }
+                if (data.chats && isMounted) setChats(data.chats);
+            } catch { console.log("Failed to load chats"); }
         };
-
-        fetchChats();
+        loadChats();
+        return () => { isMounted = false; };
     }, []);
+
+    const handleDeleteChat = async (e: React.MouseEvent, chatId: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+        try {
+            const res = await fetch(`/api/chats/${chatId}`, { method: "DELETE" });
+            if (res.ok) {
+                setChats((prev) => prev.filter((c) => c.id !== chatId));
+                toast.success("Chat deleted");
+                if (currentChatId === chatId) {
+                    router.push("/chat");
+                    router.refresh();
+                }
+            } else toast.error("Failed to delete chat");
+        } catch { toast.error("Error deleting chat"); }
+    };
 
     const filteredChats = chats.filter(chat =>
         chat.title.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
-
     return (
-        <div className="flex flex-col h-screen bg-background text-foreground md:flex-row overflow-hidden font-sans">
+        <div className="flex flex-col h-screen md:flex-row overflow-hidden font-sans"
+            style={{ background: "var(--background)", color: "var(--foreground)" }}>
+
             {/* Mobile Top Bar */}
-            <header className="md:hidden flex items-center justify-between p-4 bg-background/80 backdrop-blur-md z-30">
-                <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
-                        <span className="text-primary-foreground text-xs font-bold">AI</span>
+            <header className="md:hidden h-14 flex items-center justify-between px-4 sticky top-0 shrink-0 z-30"
+                style={{ background: "var(--card)", borderBottom: "1px solid var(--border)" }}>
+                <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center ai-icon-bg">
+                        <Bot className="w-3.5 h-3.5" style={{ color: "var(--muted-foreground)" }} />
                     </div>
-                    <span className="font-bold tracking-tight">AI Knowledge</span>
+                    <span className="font-bold text-sm tracking-tight" style={{ color: "var(--foreground)" }}>RAG Assistant</span>
                 </div>
-                <button
-                    onClick={toggleMobileMenu}
-                    className="p-2 hover:bg-muted rounded-xl transition-colors"
-                    aria-label="Toggle menu"
-                >
-                    {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+                <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                    className="p-1.5 rounded-lg transition-colors"
+                    style={{ background: "var(--muted)", border: "1px solid var(--border)" }}>
+                    {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
                 </button>
             </header>
 
-            {/* Backdrop for mobile menu */}
             {isMobileMenuOpen && (
-                <div
-                    className="md:hidden fixed inset-0 bg-background/40 backdrop-blur-sm z-40 transition-opacity"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                />
+                <div className="md:hidden fixed inset-0 bg-black/40 backdrop-blur-sm z-40"
+                    onClick={() => setIsMobileMenuOpen(false)} />
             )}
 
-            {/* Sidebar (Drawer on mobile) */}
+            {/* Sidebar */}
             <aside className={cn(
-                "fixed inset-y-0 left-0 z-50 w-64 bg-secondary flex flex-col transition-transform duration-300 md:relative md:translate-x-0 border-r border-border",
-                isMobileMenuOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"
-            )}>
-                <div className="p-4 flex-1 flex flex-col min-h-0">
-                    <div className="flex items-center justify-between mb-8 px-2">
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                                <span className="text-primary-foreground text-xs font-bold">AI</span>
-                            </div>
-                            <h1 className="text-lg font-bold tracking-tight text-foreground">Assistant</h1>
-                        </div>
-                        <button onClick={toggleMobileMenu} className="md:hidden p-2 hover:bg-muted rounded-lg transition-all">
-                            <X size={18} className="text-muted-foreground" />
-                        </button>
-                    </div>
+                "fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 md:relative md:translate-x-0",
+                isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+            )} style={{ background: "var(--card)", borderRight: "1px solid var(--border)" }}>
 
+                {/* Sidebar Header */}
+                <div className="h-14 flex items-center justify-between px-4 shrink-0"
+                    style={{ borderBottom: "1px solid var(--border)" }}>
+                    <Link href="/" className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-lg flex items-center justify-center ai-icon-bg">
+                            <Bot className="w-3.5 h-3.5" style={{ color: "var(--muted-foreground)" }} />
+                        </div>
+                        <h1 className="text-sm font-extrabold tracking-tight" style={{ color: "var(--foreground)" }}>RAG Assistant</h1>
+                    </Link>
+                    <button onClick={() => setIsMobileMenuOpen(false)}
+                        className="md:hidden p-1 rounded-lg" style={{ color: "var(--muted-foreground)" }}>
+                        <X size={16} />
+                    </button>
+                </div>
+
+                {/* Sidebar Body */}
+                <div className="p-3 flex-1 flex flex-col min-h-0">
+                    {/* New Chat */}
                     <Link
                         href="/chat"
-                        onClick={() => {
-                            window.location.href = '/chat';
-                            setIsMobileMenuOpen(false);
+                        onClick={() => { window.location.href = "/chat"; setIsMobileMenuOpen(false); }}
+                        className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl text-xs font-bold transition-all mb-3 active:scale-[0.98]"
+                        style={{
+                            background: "var(--foreground)",
+                            color: "var(--background)",
                         }}
-                        className="flex items-center justify-center gap-2 w-full px-4 py-3 bg-primary text-primary-foreground rounded-xl text-sm font-semibold transition-all hover:opacity-90 mb-8 shadow-sm border border-white/10"
                     >
-                        <PlusCircle size={18} />
-                        New Chat
+                        <Plus size={14} strokeWidth={2.5} /> New Chat
                     </Link>
 
-                    <Navigation className="flex-col gap-1 w-full mb-8" onItemClick={() => setIsMobileMenuOpen(false)} />
+                    <Navigation className="flex-col gap-0.5 w-full mb-3" onItemClick={() => setIsMobileMenuOpen(false)} />
 
-                    <div className="flex-1 flex flex-col min-h-0 px-1">
-                        <div className="mb-4">
-                            <h3 className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-3 px-2">
-                                Recent History
-                            </h3>
-                            <div className="relative group">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/50 group-focus-within:text-primary transition-colors" />
+                    {/* History */}
+                    <div className="flex-1 flex flex-col min-h-0 pt-2"
+                        style={{ borderTop: "1px solid var(--border)" }}>
+                        <div className="mb-2 px-1">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <h3 className="text-[10px] font-bold uppercase tracking-wider"
+                                    style={{ color: "var(--muted-foreground)" }}>History</h3>
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
+                                    style={{ background: "var(--muted)", color: "var(--muted-foreground)" }}>
+                                    {filteredChats.length}
+                                </span>
+                            </div>
+                            <div className="relative">
+                                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3"
+                                    style={{ color: "var(--muted-foreground)", opacity: 0.5 }} />
                                 <input
                                     type="text"
                                     placeholder="Search..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full bg-background border border-border rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary/30 transition-all placeholder:text-muted-foreground/40"
+                                    className="w-full rounded-lg pl-7 pr-2.5 py-1 text-xs focus:outline-none font-medium placeholder:opacity-40"
+                                    style={{
+                                        background: "var(--muted)",
+                                        border: "1px solid var(--border)",
+                                        color: "var(--foreground)",
+                                    }}
                                 />
                             </div>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto space-y-1 custom-scrollbar">
-                            {filteredChats.length > 0 ? (
-                                filteredChats.map(chat => (
+                        <div className="flex-1 overflow-y-auto space-y-0.5 pr-0.5">
+                            {filteredChats.length > 0 ? filteredChats.map(chat => (
+                                <div key={chat.id} className="group relative flex items-center rounded-lg transition-all"
+                                    style={currentChatId === chat.id
+                                        ? { background: "var(--muted)" }
+                                        : undefined}>
                                     <Link
-                                        key={chat.id}
                                         href={`/chat?id=${chat.id}`}
                                         onClick={() => setIsMobileMenuOpen(false)}
-                                        className="flex items-center gap-3 px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg group transition-all"
+                                        className="flex items-center gap-2 px-2.5 py-2 text-xs font-medium w-full min-w-0 pr-8 rounded-lg transition-all"
+                                        style={{ color: currentChatId === chat.id ? "var(--foreground)" : "var(--muted-foreground)" }}
                                     >
-                                        <MessageSquare size={16} className="text-muted-foreground/50 group-hover:text-primary transition-colors" />
-                                        <span className="truncate font-medium">{chat.title}</span>
+                                        <MessageSquare size={12} className="flex-shrink-0"
+                                            style={{ color: "var(--muted-foreground)" }} />
+                                        <span className="truncate">{chat.title}</span>
                                     </Link>
-                                ))
-                            ) : (
-                                <p className="px-3 py-10 text-xs text-muted-foreground/50 text-center italic">
-                                    {searchQuery ? "No matches" : "No recent chats"}
-                                </p>
+                                    <button
+                                        onClick={(e) => handleDeleteChat(e, chat.id)}
+                                        className="absolute right-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 transition-all hover:text-rose-500"
+                                        style={{ color: "var(--muted-foreground)" }}
+                                    >
+                                        <Trash2 size={12} />
+                                    </button>
+                                </div>
+                            )) : (
+                                <div className="py-6 text-center">
+                                    <p className="text-xs italic" style={{ color: "var(--muted-foreground)", opacity: 0.4 }}>
+                                        {searchQuery ? "No matches" : "No recent chats"}
+                                    </p>
+                                </div>
                             )}
                         </div>
                     </div>
                 </div>
 
-                <div className="p-4 border-t border-border mt-auto flex items-center justify-between gap-4 bg-muted/30">
-                    <p className="text-[10px] text-muted-foreground font-medium">
-                        © 2026 Assistant
-                    </p>
+                {/* Footer */}
+                <div className="h-14 px-4 flex items-center justify-between shrink-0"
+                    style={{ borderTop: "1px solid var(--border)", background: "var(--card)" }}>
+                    <div>
+                        <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>AI Assistant</p>
+                        <p className="text-[10px] font-medium flex items-center gap-1"
+                            style={{ color: "var(--muted-foreground)" }}>
+                            Gemini 1.5 Pro
+                        </p>
+                    </div>
                     <ThemeToggle />
                 </div>
             </aside>
 
-            {/* Main Content Area */}
-            <main className="flex-1 flex flex-col overflow-hidden relative bg-background">
-                <div className="flex-1 overflow-y-auto w-full max-w-5xl mx-auto pt-6 md:pt-10 px-4 md:px-8">
-                    {children}
-                </div>
+            {/* Main Content */}
+            <main className="flex-1 flex flex-col h-full overflow-hidden"
+                style={{ background: "var(--background)" }}>
+                {children}
             </main>
         </div>
     );
